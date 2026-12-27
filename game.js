@@ -1,378 +1,501 @@
 
-const W = 1280, H = 720;
-const FILES = ["SB2.png","SB3.png","SB4.png","SB5.png","SB6.png","SB7.png","SB8.png","SB09.png","SB10.png"];
-const NAMES = ["EMBER WARDEN","STORM WEAVER","VEIL STALKER","STONE COLOSSUS","FROST MARA","JADE SENTINEL","IRON TUSK","TIDE SAGE","ABYSS EMPEROR"];
-const THEMES = ["SHINOBI TEMPLE","BAMBOO FOREST","MOUNTAIN DOJO","FIRE ARENA","ICE PALACE","JADE GARDEN","IRON FORTRESS","WATER SHRINE","DARK EMPIRE","FINAL SANCTUM"];
+const FILES = [
+  "SB2.png", "SB3.png", "SB4.png",
+  "SB5.png", "SB6.png", "SB7.png",
+  "SB8.png", "SB09.png", "SB10.png"
+];
+
+const NAMES = [
+  "EMBER WARDEN", "STORM WEAVER", "VEIL STALKER",
+  "STONE COLOSSUS", "FROST MARA", "JADE SENTINEL",
+  "IRON TUSK", "TIDE SAGE", "ABYSS EMPEROR"
+];
+
 const SAVE_KEY = "shinobi_legends_save_v1";
 
-const DEFAULT_SAVE = { level:1, coins:0, unlocked:[0], selected:0 };
+const DEFAULT_SAVE = {
+  coins: 0,
+  diamonds: 0,
+  level: 1,
+  selected: 0,
+  unlocked: [0]
+};
 
 class ShinobiGame extends Phaser.Scene {
-    constructor(){ super("Shinobi"); }
+  constructor() {
+    super("Shinobi");
+  }
 
-    preload(){
-        this.load.image("opening","assets/characters/lobby/opening%20-%20background.png");
-        this.load.image("arena","assets/characters/lobby/Lobby%20%E2%80%93%20background.png");
-        FILES.forEach((f,i)=>this.load.image("hero"+i,"assets/characters/"+f));
+  preload() {
+    this.load.image(
+      "opening",
+      "assets/characters/lobby/opening%20-%20background.png"
+    );
+
+    this.load.image(
+      "lobby",
+      "assets/characters/lobby/Lobby%20%E2%80%93%20background.png"
+    );
+
+    FILES.forEach((file, i) => {
+      this.load.image("hero" + i, "assets/characters/" + file);
+    });
+  }
+
+  create() {
+    this.save = this.loadSave();
+    this.root = this.add.container(0, 0);
+    this.mode = "intro";
+    this.introTimer = null;
+    this.fullscreenAsked = false;
+
+    this.input.on("pointerdown", () => {
+      this.requestFullscreen();
+    });
+
+    this.scale.on("resize", () => {
+      if (this.mode === "intro") this.showIntro();
+      if (this.mode === "menu") this.showMenu();
+      if (this.mode === "roster") this.showRoster();
+      if (this.mode === "panel") {
+        this.showPanel(this.panelTitle, this.panelLines);
+      }
+    });
+
+    this.showIntro();
+  }
+
+  loadSave() {
+    try {
+      const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (data && Array.isArray(data.unlocked)) {
+        return { ...DEFAULT_SAVE, ...data };
+      }
+    } catch (e) {}
+
+    return { ...DEFAULT_SAVE };
+  }
+
+  saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(this.save));
+    } catch (e) {}
+  }
+
+  size() {
+    return {
+      w: this.scale.gameSize.width,
+      h: this.scale.gameSize.height
+    };
+  }
+
+  clear() {
+    if (this.introTimer) {
+      this.introTimer.remove();
+      this.introTimer = null;
     }
 
-    create(){
-        this.save = this.loadSave();
-        this.mode = "menu";
-        this.busy = false;
-        this.guarding = false;
-        this.root = this.add.container(0,0);
+    this.tweens.killAll();
+    this.root.removeAll(true);
+  }
 
-        this.input.keyboard.on("keydown",e=>{
-            if(this.mode!=="fight") return;
-            const k=e.key.toLowerCase();
-            if(k==="j") this.attack("SHAOLIN TIGER PALM",10);
-            if(k==="k") this.attack("MUAY THAI KNEE",15);
-            if(k==="l") this.attack("KALARIPAYATTU SWEEP",20);
-            if(k===" ") this.dodge();
-            if(k==="shift") this.special();
-            if(k==="g") this.guard();
-        });
+  requestFullscreen() {
+    if (this.fullscreenAsked) return;
 
+    this.fullscreenAsked = true;
+
+    try {
+      const el = document.documentElement;
+
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        el.requestFullscreen().then(() => {
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock("landscape").catch(() => {});
+          }
+        }).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  addBackground(key) {
+    const { w, h } = this.size();
+
+    const bg = this.add.image(w / 2, h / 2, key);
+    bg.setDisplaySize(w, h);
+    this.root.add(bg);
+
+    const shade = this.add.rectangle(
+      w / 2, h / 2, w, h, 0x050713, 0.20
+    );
+
+    this.root.add(shade);
+  }
+
+  addText(x, y, value, size, color = "#ffffff") {
+    const text = this.add.text(x, y, value, {
+      fontFamily: "Arial",
+      fontSize: size + "px",
+      fontStyle: "bold",
+      color: color,
+      stroke: "#10101b",
+      strokeThickness: 3,
+      align: "center",
+      wordWrap: { width: this.size().w * 0.8 }
+    }).setOrigin(0.5);
+
+    this.root.add(text);
+    return text;
+  }
+
+  makeButton(x, y, label, callback, options = {}) {
+    const width = options.width || 180;
+    const height = options.height || 48;
+
+    const fill = options.fill || 0x18253b;
+
+    const bg = this.add.rectangle(
+      x, y, width, height, fill, 0.95
+    ).setStrokeStyle(2, 0xe6bd68);
+
+    const text = this.add.text(x, y, label, {
+      fontFamily: "Arial",
+      fontSize: (options.fontSize || 17) + "px",
+      fontStyle: "bold",
+      color: "#fff4d5",
+      align: "center",
+      wordWrap: { width: width - 10 }
+    }).setOrigin(0.5);
+
+    this.root.add([bg, text]);
+
+    bg.setInteractive({ useHandCursor: true });
+    text.setInteractive();
+
+    bg.on("pointerdown", callback);
+    text.on("pointerdown", callback);
+
+    bg.on("pointerover", () => {
+      bg.setFillStyle(0x354663);
+    });
+
+    bg.on("pointerout", () => {
+      bg.setFillStyle(fill);
+    });
+  }
+
+  showIntro() {
+    this.clear();
+    this.mode = "intro";
+
+    const { w, h } = this.size();
+
+    this.addBackground("opening");
+
+    this.addText(
+      w / 2, h * 0.36,
+      "SHINOBI LEGENDS",
+      Math.min(54, w * 0.105),
+      "#f6d27d"
+    );
+
+    this.addText(
+      w / 2, h * 0.45,
+      "ULTIMATE BATTLE WORLD",
+      Math.min(25, w * 0.052)
+    );
+
+    this.addText(
+      w / 2, h * 0.59,
+      "A WARRIOR'S JOURNEY BEGINS",
+      Math.min(17, w * 0.038),
+      "#f4dfb0"
+    );
+
+    this.addText(
+      w / 2, h * 0.91,
+      "TAP TO ENTER",
+      Math.min(15, w * 0.035)
+    );
+
+    this.introTimer = this.time.delayedCall(2800, () => {
+      if (this.mode === "intro") {
         this.showMenu();
-    }
+      }
+    });
+  }
 
-    loadSave(){
-        try {
-            const old=JSON.parse(localStorage.getItem(SAVE_KEY));
-            if(old && Array.isArray(old.unlocked)) return {...DEFAULT_SAVE,...old};
-        } catch(e){}
-        return {...DEFAULT_SAVE};
-    }
+  showHero(index, x, y, maxHeight) {
+    const key = "hero" + index;
 
-    saveGame(){
-        try { localStorage.setItem(SAVE_KEY,JSON.stringify(this.save)); } catch(e){}
-    }
+    if (!this.textures.exists(key)) return;
 
-    clear(){
-        if(this.enemyTimer){ this.enemyTimer.remove(); this.enemyTimer=null; }
-        this.tweens.killAll();
-        this.root.removeAll(true);
-        this.busy=false;
-        this.guarding=false;
-    }
+    const image = this.add.image(x, y, key);
 
-    addText(x,y,text,size=26,color="#ffffff",origin=0.5){
-        const t=this.add.text(x,y,text,{
-            fontFamily:"Arial",
-            fontSize:size+"px",
-            color,
-            fontStyle:"bold",
-            stroke:"#10091b",
-            strokeThickness:4,
-            align:"center"
-        }).setOrigin(origin);
-        this.root.add(t);
-        return t;
-    }
+    image.setScale(
+      Math.min(
+        this.size().w * 0.48 / image.width,
+        maxHeight / image.height
+      )
+    );
 
-    button(x,y,label,callback,width=190){
-        const bg=this.add.rectangle(x,y,width,54,0x702b18,0.96)
-            .setStrokeStyle(2,0xffcf70);
-        const txt=this.add.text(x,y,label,{
-            fontSize:"21px",fontStyle:"bold",color:"#ffffff"
-        }).setOrigin(0.5);
-        this.root.add([bg,txt]);
-        bg.setInteractive({useHandCursor:true});
-        txt.setInteractive({useHandCursor:true});
-        bg.on("pointerdown",callback);
-        txt.on("pointerdown",callback);
-        bg.on("pointerover",()=>bg.setFillStyle(0xb45a21));
-        bg.on("pointerout",()=>bg.setFillStyle(0x702b18));
-    }
+    this.root.add(image);
+  }
 
-    addBackground(key="opening"){
-        if(this.textures.exists(key)){
-            const bg=this.add.image(W/2,H/2,key);
-            bg.setDisplaySize(W,H);
-            bg.setDepth(-5);
-            this.root.add(bg);
-        } else {
-            const bg=this.add.rectangle(W/2,H/2,W,H,0x101426);
-            this.root.add(bg);
-        }
-        const shade=this.add.rectangle(W/2,H/2,W,H,0x050713,0.48);
-        this.root.add(shade);
-    }
+  showMenu() {
+    this.clear();
+    this.mode = "menu";
 
-    heroImage(index,x,y,maxHeight=430){
-        const key="hero"+index;
-        if(!this.textures.exists(key)){
-            const fallback=this.add.rectangle(x,y,170,300,0x8b3542);
-            this.root.add(fallback);
-            return fallback;
-        }
-        const img=this.add.image(x,y,key);
-        img.setScale(Math.min(390/img.width,maxHeight/img.height));
-        this.root.add(img);
-        return img;
-    }
+    this.addBackground("lobby");
 
-    showMenu(){
-        this.clear();
-        this.mode="menu";
-        this.addBackground("opening");
+    const { w, h } = this.size();
+    const s = Math.min(w, h);
 
-        this.addText(640,105,"SHINOBI LEGENDS",60,"#ffcc55");
-        this.addText(640,165,"ULTIMATE BATTLE WORLD",29);
-        this.addText(640,235,"30 LEVELS  •  MARTIAL ARTS  •  BOSS BATTLES",21,"#ffe1a0");
+    // PLAYER PROFILE
+    this.makeButton(
+      w * 0.16, h * 0.075,
+      "PROFILE • LV " + this.save.level,
+      () => this.showPanel(
+        "PLAYER PROFILE",
+        ["SHINOBI WARRIOR", "LEVEL " + this.save.level]
+      ),
+      { width: w * 0.29, height: 46, fontSize: Math.max(11, s * 0.032) }
+    );
 
-        this.heroImage(this.save.selected,640,430,350);
+    // GOLD COINS
+    this.makeButton(
+      w * 0.59, h * 0.075,
+      "GOLD " + this.save.coins + "  +",
+      () => this.showPanel(
+        "GOLD COINS",
+        ["YOUR GOLD: " + this.save.coins]
+      ),
+      { width: w * 0.22, height: 46, fontSize: Math.max(11, s * 0.032) }
+    );
 
-        this.addText(640,625,"COINS: "+this.save.coins+"     LEVEL: "+this.save.level,23,"#ffdf8a");
+    // DIAMONDS
+    this.makeButton(
+      w * 0.83, h * 0.075,
+      "DIAMONDS " + this.save.diamonds + "  +",
+      () => this.showPanel(
+        "DIAMONDS",
+        ["YOUR DIAMONDS: " + this.save.diamonds]
+      ),
+      { width: w * 0.22, height: 46, fontSize: Math.max(10, s * 0.027) }
+    );
 
-        this.button(640,680,"START CAMPAIGN",()=>this.startFight(),280);
-        this.button(250,680,"CHARACTERS",()=>this.showRoster(),200);
-    }
+    // MAIN CHARACTER
+    this.showHero(
+      this.save.selected,
+      w * 0.5,
+      h * 0.53,
+      h * 0.43
+    );
 
-    showRoster(){
-        this.clear();
-        this.mode="roster";
-        this.addBackground("opening");
+    this.addText(
+      w * 0.5,
+      h * 0.765,
+      NAMES[this.save.selected],
+      Math.max(15, s * 0.045),
+      "#f7d995"
+    );
 
-        this.addText(640,65,"WARRIOR SELECT",42,"#ffcc55");
-        const i=this.save.selected;
-        this.heroImage(i,640,365,420);
-        this.addText(640,590,NAMES[i],30,"#ffe1a0");
+    // LEFT BUTTONS
+    this.makeButton(
+      w * 0.15, h * 0.31,
+      "CHARACTERS",
+      () => this.showRoster(),
+      { width: w * 0.27, height: 48, fontSize: Math.max(11, s * 0.032) }
+    );
 
-        const unlocked=this.save.unlocked.includes(i);
-        this.addText(640,630,unlocked?"UNLOCKED":"LOCK COST: 100 COINS",19);
+    this.makeButton(
+      w * 0.15, h * 0.41,
+      "STORE",
+      () => this.showPanel("STORE", ["CHARACTER STORE"]),
+      { width: w * 0.27, height: 48, fontSize: Math.max(11, s * 0.032) }
+    );
 
-        this.button(250,365,"◀",()=>{
-            this.save.selected=(i+FILES.length-1)%FILES.length;
-            this.showRoster();
-        },100);
+    // RIGHT BUTTONS
+    this.makeButton(
+      w * 0.85, h * 0.25,
+      "DAILY REWARD",
+      () => this.showPanel("DAILY REWARD", ["DAILY REWARDS"]),
+      { width: w * 0.27, height: 44, fontSize: Math.max(10, s * 0.027) }
+    );
 
-        this.button(1030,365,"▶",()=>{
-            this.save.selected=(i+1)%FILES.length;
-            this.showRoster();
-        },100);
+    this.makeButton(
+      w * 0.85, h * 0.34,
+      "MISSIONS",
+      () => this.showPanel("MISSIONS", ["MISSIONS"]),
+      { width: w * 0.27, height: 44, fontSize: Math.max(10, s * 0.027) }
+    );
 
-        if(unlocked){
-            this.button(640,685,"SELECT WARRIOR",()=>{
-                this.saveGame();
-                this.showMenu();
-            },230);
-        } else {
-            this.button(640,685,"UNLOCK WARRIOR",()=>{
-                if(this.save.coins>=100){
-                    this.save.coins-=100;
-                    this.save.unlocked.push(i);
-                    this.saveGame();
-                    this.showRoster();
-                } else {
-                    this.addText(640,550,"NOT ENOUGH COINS",22,"#ff7777");
-                }
-            },230);
-        }
-        this.button(1100,65,"BACK",()=>this.showMenu(),130);
-    }
+    this.makeButton(
+      w * 0.85, h * 0.43,
+      "ACHIEVEMENTS",
+      () => this.showPanel("ACHIEVEMENTS", ["ACHIEVEMENTS"]),
+      { width: w * 0.27, height: 44, fontSize: Math.max(10, s * 0.027) }
+    );
 
-    startFight(){
-        this.clear();
-        this.mode="fight";
-        this.playerHealth=100;
-        this.enemyHealth=100;
-        this.busy=false;
-        this.guarding=false;
+    this.makeButton(
+      w * 0.85, h * 0.52,
+      "SETTINGS",
+      () => this.showPanel(
+        "SETTINGS",
+        ["MUSIC SETTINGS", "SOUND SETTINGS", "DISPLAY SETTINGS"]
+      ),
+      { width: w * 0.27, height: 44, fontSize: Math.max(10, s * 0.027) }
+    );
 
-        this.level=this.save.level;
-        this.isBoss=this.level%3===0;
-        this.theme=THEMES[(Math.floor((this.level-1)/3))%THEMES.length];
+    // BOTTOM BUTTONS
+    this.makeButton(
+      w * 0.22, h * 0.91,
+      "LEVELS",
+      () => this.showPanel(
+        "LEVEL SELECT",
+        ["CURRENT LEVEL: " + this.save.level, "30 LEVELS PLANNED"]
+      ),
+      { width: w * 0.28, height: 48, fontSize: Math.max(13, s * 0.034) }
+    );
 
-        this.addBackground("arena");
+    this.makeButton(
+      w * 0.75, h * 0.91,
+      "START",
+      () => this.showPanel(
+        "CAMPAIGN",
+        ["OPENING AND MAIN LOBBY READY", "FIGHTING SYSTEM WILL BE ADDED LATER"]
+      ),
+      {
+        width: w * 0.34,
+        height: 54,
+        fontSize: Math.max(15, s * 0.042),
+        fill: 0x63421d
+      }
+    );
+  }
 
-        this.addText(640,35,"LEVEL "+this.level+"  •  "+this.theme,27,"#ffdc80");
-        this.addText(640,76,this.isBoss?"BOSS BATTLE":"SHINOBI TRIAL",23,"#ff7777");
+  showRoster() {
+    this.clear();
+    this.mode = "roster";
 
-        this.player=this.heroImage(this.save.selected,340,420,465);
-        const rival=(this.save.selected+1)%FILES.length;
-        this.enemy=this.heroImage(rival,940,420,this.isBoss?490:430);
-        this.enemy.setFlipX(true);
+    this.addBackground("lobby");
 
-        this.addText(170,105,NAMES[this.save.selected],21);
-        this.addText(1080,105,this.isBoss?"BOSS": "RIVAL",21,"#ffaaaa");
+    const { w, h } = this.size();
+    const i = this.save.selected;
+    const s = Math.min(w, h);
 
-        this.playerBar=this.add.graphics();
-        this.enemyBar=this.add.graphics();
-        this.root.add([this.playerBar,this.enemyBar]);
-        this.updateBars();
+    this.addText(
+      w / 2, h * 0.1,
+      "CHARACTER SELECT",
+      Math.min(36, s * 0.075),
+      "#f6d27d"
+    );
 
-        this.message=this.addText(640,540,"FIGHT!",30,"#ffdf8a");
+    this.showHero(i, w / 2, h * 0.52, h * 0.56);
 
-        this.button(120,650,"SHAOLIN",()=>this.attack("TIGER PALM",10),150);
-        this.button(315,650,"MUAY THAI",()=>this.attack("ELBOW / KNEE",15),170);
-        this.button(520,650,"KALARIPAYATTU",()=>this.attack("KALARIPAYATTU",20),205);
-        this.button(730,650,"DODGE",()=>this.dodge(),130);
-        this.button(900,650,"GUARD",()=>this.guard(),130);
-        this.button(1100,650,"SPECIAL",()=>this.special(),150);
+    this.addText(
+      w / 2, h * 0.82,
+      NAMES[i],
+      Math.max(16, s * 0.045),
+      "#f6d27d"
+    );
 
-        this.enemyTimer=this.time.addEvent({
-            delay:this.isBoss?1600:2200,
-            loop:true,
-            callback:()=>this.enemyAttack()
-        });
-    }
+    this.makeButton(
+      w * 0.18, h * 0.52,
+      "◀",
+      () => {
+        this.save.selected = (i + FILES.length - 1) % FILES.length;
+        this.showRoster();
+      },
+      { width: w * 0.16 }
+    );
 
-    updateBars(){
-        this.playerBar.clear();
-        this.enemyBar.clear();
+    this.makeButton(
+      w * 0.82, h * 0.52,
+      "▶",
+      () => {
+        this.save.selected = (i + 1) % FILES.length;
+        this.showRoster();
+      },
+      { width: w * 0.16 }
+    );
 
-        this.playerBar.fillStyle(0x292929);
-        this.playerBar.fillRect(65,125,400,25);
-        this.playerBar.fillStyle(0x20d878);
-        this.playerBar.fillRect(65,125,400*this.playerHealth/100,25);
+    this.addText(
+      w / 2, h * 0.88,
+      this.save.unlocked.includes(i) ? "UNLOCKED" : "LOCKED",
+      Math.max(13, s * 0.03)
+    );
 
-        this.enemyBar.fillStyle(0x292929);
-        this.enemyBar.fillRect(815,125,400,25);
-        this.enemyBar.fillStyle(0xe63e4d);
-        this.enemyBar.fillRect(815,125,400*this.enemyHealth/100,25);
-    }
+    this.makeButton(
+      w * 0.5, h * 0.95,
+      "BACK TO LOBBY",
+      () => this.showMenu(),
+      { width: w * 0.48 }
+    );
+  }
 
-    attack(name,damage){
-        if(this.mode!=="fight"||this.busy||this.enemyHealth<=0)return;
-        this.busy=true;
-        this.message.setText(name);
+  showPanel(title, lines) {
+    this.clear();
+    this.mode = "panel";
+    this.panelTitle = title;
+    this.panelLines = lines;
 
-        this.tweens.add({
-            targets:this.player,
-            x:650,
-            angle:-8,
-            duration:220,
-            yoyo:true,
-            onComplete:()=>{
-                this.enemyHealth=Math.max(0,this.enemyHealth-damage);
-                this.hitEffect(this.enemy);
-                this.updateBars();
-                this.busy=false;
-                this.checkWinner();
-            }
-        });
-    }
+    this.addBackground("lobby");
 
-    dodge(){
-        if(this.mode!=="fight"||this.busy)return;
-        this.busy=true;
-        this.message.setText("NINJUTSU • SHADOW DODGE");
-        this.player.setAlpha(0.45);
+    const { w, h } = this.size();
+    const s = Math.min(w, h);
 
-        this.tweens.add({
-            targets:this.player,
-            x:170,
-            angle:-20,
-            duration:250,
-            yoyo:true,
-            onComplete:()=>{
-                this.player.setPosition(340,420);
-                this.player.setAngle(0);
-                this.player.setAlpha(1);
-                this.busy=false;
-            }
-        });
-    }
+    const panel = this.add.rectangle(
+      w / 2, h / 2,
+      w * 0.84, h * 0.58,
+      0x101a2b, 0.94
+    ).setStrokeStyle(3, 0xe6bd68);
 
-    guard(){
-        if(this.mode!=="fight")return;
-        this.guarding=true;
-        this.message.setText("DEFENSIVE STANCE • GUARD");
-        this.time.delayedCall(1300,()=>this.guarding=false);
-    }
+    this.root.add(panel);
 
-    special(){
-        if(this.mode!=="fight"||this.busy||this.enemyHealth<=0)return;
-        this.busy=true;
-        this.message.setText("SHINOBI ART • SECRET TECHNIQUE");
-        this.cameras.main.shake(250,0.012);
+    this.addText(
+      w / 2, h * 0.34,
+      title,
+      Math.min(31, s * 0.065),
+      "#f6d27d"
+    );
 
-        this.tweens.add({
-            targets:this.player,
-            x:680,
-            angle:18,
-            duration:320,
-            yoyo:true,
-            onComplete:()=>{
-                this.enemyHealth=Math.max(0,this.enemyHealth-30);
-                this.hitEffect(this.enemy);
-                this.updateBars();
-                this.player.setPosition(340,420);
-                this.player.setAngle(0);
-                this.busy=false;
-                this.checkWinner();
-            }
-        });
-    }
+    lines.forEach((line, i) => {
+      this.addText(
+        w / 2,
+        h * (0.44 + i * 0.075),
+        line,
+        Math.max(13, s * 0.031)
+      );
+    });
 
-    enemyAttack(){
-        if(this.mode!=="fight"||this.busy||this.enemyHealth<=0||this.playerHealth<=0)return;
-
-        if(this.guarding){
-            this.message.setText("ATTACK BLOCKED!");
-            return;
-        }
-
-        this.message.setText("RIVAL COUNTER ATTACK");
-        this.cameras.main.shake(100,0.004);
-
-        this.tweens.add({
-            targets:this.enemy,
-            x:600,
-            duration:180,
-            yoyo:true,
-            onComplete:()=>{
-                this.playerHealth=Math.max(0,this.playerHealth-(this.isBoss?14:8));
-                this.hitEffect(this.player);
-                this.updateBars();
-                this.checkWinner();
-            }
-        });
-    }
-
-    hitEffect(target){
-        this.cameras.main.shake(110,0.006);
-        const flash=this.add.circle(target.x,target.y-100,45,0xffd45c,0.9);
-        this.root.add(flash);
-        this.tweens.add({
-            targets:flash,
-            scale:2.2,
-            alpha:0,
-            duration:300,
-            onComplete:()=>flash.destroy()
-        });
-    }
-
-    checkWinner(){
-        if(this.enemyHealth<=0){
-            if(this.enemyTimer)this.enemyTimer.remove();
-            const reward=this.isBoss?60:20;
-            this.save.coins+=reward;
-            if(this.level<30)this.save.level=this.level+1;
-            else this.save.level=30;
-            this.saveGame();
-            this.message.setText("VICTORY!  +"+reward+" COINS");
-            this.time.delayedCall(1800,()=>this.showMenu());
-        } else if(this.playerHealth<=0){
-            if(this.enemyTimer)this.enemyTimer.remove();
-            this.message.setText("DEFEAT • TRY AGAIN");
-            this.time.delayedCall(1800,()=>this.startFight());
-        }
-    }
+    this.makeButton(
+      w / 2, h * 0.68,
+      "BACK TO LOBBY",
+      () => this.showMenu(),
+      { width: w * 0.48 }
+    );
+  }
 }
 
-const config={
-    type:Phaser.AUTO,
-    width:W,
-    height:H,
-    backgroundColor:"#080914",
-    scale:{
-        mode:Phaser.Scale.FIT,
-        autoCenter:Phaser.Scale.CENTER_BOTH
-    },
-    scene:[ShinobiGame]
+const config = {
+  type: Phaser.AUTO,
+  parent: document.body,
+  backgroundColor: "#080914",
+
+  scale: {
+    mode: Phaser.Scale.RESIZE,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    autoCenter: Phaser.Scale.CENTER_BOTH
+  },
+
+  render: {
+    antialias: true,
+    pixelArt: false,
+    roundPixels: true
+  },
+
+  scene: [ShinobiGame]
 };
 
 new Phaser.Game(config);
