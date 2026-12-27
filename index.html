@@ -2,53 +2,84 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080914">
 
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1,
-    maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Shinobi Legends</title>
 
-  <meta name="theme-color" content="#080914">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent">
+<style>
+* {
+  box-sizing: border-box;
+}
 
-  <title>Shinobi Legends: Ultimate Battle World</title>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #080914;
+}
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+body {
+  position: fixed;
+  inset: 0;
+}
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #080914;
-      overscroll-behavior: none;
-    }
+canvas {
+  display: block;
+  width: 100vw !important;
+  height: 100dvh !important;
+}
 
-    body {
-      position: fixed;
-      inset: 0;
-      touch-action: none;
-    }
+#rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(#263b58, #080914);
+  color: #f6d58e;
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  font-size: 25px;
+}
 
-    canvas {
-      display: block;
-      width: 100vw !important;
-      height: 100dvh !important;
-      touch-action: none;
-    }
-  </style>
+#rotate .symbol {
+  font-size: 70px;
+  margin-bottom: 20px;
+}
 
-  <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+@media screen and (orientation: portrait) {
+  #rotate {
+    display: flex;
+  }
+
+  canvas {
+    visibility: hidden;
+  }
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
 </head>
 
 <body>
-  <script src="game.js"></script>
+
+<div id="rotate">
+  <div class="symbol">↻</div>
+  ROTATE YOUR DEVICE
+  <p style="font-size:15px;color:white">
+    Please turn your phone horizontally
+  </p>
+</div>
+
+<script src="game.js"></script>
+
 </body>
 </html>
