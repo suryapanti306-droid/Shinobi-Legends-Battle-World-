@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SHINOBI LEGENDS: Ultimate Battle</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,4 92,28 92,72 50,96 8,72 8,28' fill='%23120a2e' stroke='%23ffb83f' stroke-width='5'/%3E%3Cpath d='M56 18 L34 54 L50 54 L42 82 L68 44 L52 44 Z' fill='%2355e6ff'/%3E%3C/svg%3E">
-<link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#05070f;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;color:#eaf6ff}
@@ -44,13 +43,13 @@ p{font:3.2vmin sans-serif}
 @media(orientation:portrait){#rot{display:flex}}
 
 /* Opening: full-screen artwork, tap to continue */
-#opening{background:#000 url("assets/characters/assets/opening%20-%20background.png") center/cover no-repeat;justify-content:flex-end;padding-bottom:5vmin;cursor:pointer}
+#opening{background:#000;justify-content:flex-end;padding-bottom:5vmin;cursor:pointer;background-size:cover;background-position:center;background-repeat:no-repeat}
 .tap{font:bold 3.2vmin "Arial Black",Verdana,sans-serif;letter-spacing:.5vmin;color:#fff;text-shadow:0 0 1.5vmin #000;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.2}}
 
 /* Lobby: 16:9 frame with the lobby artwork, UI placed on top of it */
 #lobby{background:#000;padding:0}
-.frame{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);background:#000 url("assets/characters/lobby/Lobby%20%E2%80%93%20background.png") center/100% 100% no-repeat}
+.frame{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);background:#000;background-size:100% 100%;background-repeat:no-repeat;background-position:center}
 .prof{position:absolute;top:2.5%;left:2%;display:flex;align-items:center;gap:1.2vmin}
 .av{width:7vmin;height:7vmin;border-radius:50%;border:2px solid #d9b26a;background:radial-gradient(circle at 50% 35%,#3b4d74,#0b1222)}
 .xp{width:14vmin;height:1.4vmin;border:1px solid #d9b26a;background:#0b1222;border-radius:1vmin;overflow:hidden}
@@ -99,7 +98,7 @@ p{font:3.2vmin sans-serif}
 
 <!-- Lobby -->
 <div class="screen" id="lobby">
- <div class="frame">
+ <div class="frame" id="lobbyFrame">
   <div class="prof">
    <div class="av"></div>
    <div class="xp"><i id="xpFill"></i></div>
@@ -878,6 +877,36 @@ document.querySelectorAll('.fs').forEach(b=>b.onclick=async()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{if(innerHeight>innerWidth)pause()});
+
+/* ---------- Art: find the lobby and opening images automatically ---------- */
+const ART={
+ opening:[
+  'assets/characters/assets/opening%20-%20background.png',
+  'assets/characters/lobby/opening%20-%20background.png',
+  'assets/opening.png'
+ ],
+ lobby:[
+  'assets/characters/lobby/lobby-%20background.png',
+  'assets/characters/lobby/Lobby%20%E2%80%93%20background.png',
+  'assets/characters/lobby/Lobby%20-%20background.png',
+  'assets/characters/lobby/lobby.png',
+  'assets/lobby.png'
+ ]
+};
+// Tries each path in order and uses the first image that loads
+function pickArt(list,el){
+ let i=0;
+ const tryNext=()=>{
+  if(i>=list.length){el.style.background='#111';return}
+  const img=new Image();
+  img.onload=()=>{el.style.backgroundImage='url("'+list[i]+'")'};
+  img.onerror=()=>{i++;tryNext()};
+  img.src=list[i];
+ };
+ tryNext();
+}
+pickArt(ART.opening,$('opening'));
+pickArt(ART.lobby,$('lobbyFrame'));
 
 /* ---------- Boot ---------- */
 setLook();label();setShowcase(hero);show('opening');
