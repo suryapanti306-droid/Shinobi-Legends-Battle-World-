@@ -47,9 +47,9 @@ p{font:3.2vmin sans-serif}
 .tap{font:bold 3.2vmin "Arial Black",Verdana,sans-serif;letter-spacing:.5vmin;color:#fff;text-shadow:0 0 1.5vmin #000;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.2}}
 
-/* Lobby: 16:9 frame with the lobby artwork, UI placed on top of it */
+/* Lobby: full-screen artwork with the UI on top of it */
 #lobby{background:#000;padding:0}
-.frame{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);background:#000;background-size:100% 100%;background-repeat:no-repeat;background-position:center}
+.frame{position:relative;width:100vw;height:100vh;background:#000;background-size:cover;background-repeat:no-repeat;background-position:center}
 .prof{position:absolute;top:2.5%;left:2%;display:flex;align-items:center;gap:1.2vmin}
 .av{width:7vmin;height:7vmin;border-radius:50%;border:2px solid #d9b26a;background:radial-gradient(circle at 50% 35%,#3b4d74,#0b1222)}
 .xp{width:14vmin;height:1.4vmin;border:1px solid #d9b26a;background:#0b1222;border-radius:1vmin;overflow:hidden}
@@ -247,25 +247,24 @@ function setLook(){
  floorMesh.material=mat(t[2]);
 }
 
-/* ================= Characters ================= */
+/* ================= Characters (9) ================= */
 // Original designs. Each has its own silhouette, colors and build style.
 const HEROES=[
- {name:'EMBER WARDEN',style:'ember',body:'#8c2b1e',trim:'#f2b53a',hair:'#3b1f16',skin:'#f0c9a0',pants:'#3a1a14',fx:'#ff7b2e',stat:[4,2,5],desc:'Armored flame duelist. Her crest blazes when she charges.'},
- {name:'STORM WEAVER',style:'storm',body:'#1f3b78',trim:'#7ef0ff',hair:'#e9f6ff',skin:'#f2d2b5',pants:'#14264f',fx:'#7ef0ff',stat:[3,5,2],desc:'Quick dasher who trails static and lightning.'},
- {name:'VEIL STALKER',style:'veil',body:'#3d2658',trim:'#c58bff',hair:'#1a1626',skin:'#e7cbb0',pants:'#1f1630',fx:'#c56bff',stat:[3,4,3],desc:'Hooded shadow fighter who reappears behind foes.',price:150},
- {name:'STONE COLOSSUS',style:'golem',body:'#4b4a52',trim:'#ff9a3c',hair:'#6b6a74',skin:'#8c8a96',pants:'#34333a',fx:'#ffb347',stat:[5,1,5],desc:'Boss. A living rock giant with lava veins.',boss:1},
- {name:'FROST MARA',style:'frost',body:'#d9f4ff',trim:'#3fb6e6',hair:'#bfeaff',skin:'#f6e6dc',pants:'#a9dcf2',fx:'#9fe8ff',stat:[3,3,4],desc:'Ice mage who freezes foes in place.',price:200},
- {name:'JADE SENTINEL',style:'jade',body:'#1f6b4c',trim:'#b9ff9e',hair:'#1d3d2d',skin:'#d9c39a',pants:'#143d2d',fx:'#7dffb0',stat:[3,3,5],desc:'Guardian with a leaf crest and a wind-cutting stance.',price:350},
- {name:'IRON TUSK',style:'tusk',body:'#6a4a2b',trim:'#d8a85a',hair:'#2a1d12',skin:'#c99570',pants:'#3b2a18',fx:'#e0a040',stat:[5,2,4],desc:'Heavy brawler with a tusked helm and huge gauntlets.',price:500,gaunt:1},
- {name:'TIDE SAGE',style:'tide',body:'#1c4f9e',trim:'#6fd0ff',hair:'#163b6b',skin:'#f0c9a0',pants:'#123a73',fx:'#3f9bff',stat:[3,3,3],desc:'Water monk with a long braid who heals while attacking.',price:700,long:1},
- {name:'BLOSSOM DANCER',style:'blossom',body:'#a8326e',trim:'#ffc2dd',hair:'#ff7fb5',skin:'#f5d3bd',pants:'#7a2350',fx:'#ff8fc7',stat:[2,5,2],desc:'Petal dancer who fights in a whirl of blossoms.',price:900,long:1},
- {name:'ABYSS EMPEROR',style:'emperor',body:'#1d1230',trim:'#b04bff',hair:'#f4f0ff',skin:'#c9c3e0',pants:'#120a1f',fx:'#a43cff',stat:[5,3,4],desc:'Final boss. A void ruler with a crown of spikes.',boss:1}];
+ {name:'KAEL',style:'ember',body:'#8c2b1e',trim:'#f2b53a',hair:'#3b1f16',skin:'#f0c9a0',pants:'#3a1a14',fx:'#ff7b2e',stat:[4,2,5],desc:'Armored flame duelist. Charges with a blazing crest.'},
+ {name:'RIVEN',style:'storm',body:'#1f3b78',trim:'#7ef0ff',hair:'#e9f6ff',skin:'#f2d2b5',pants:'#14264f',fx:'#7ef0ff',stat:[3,5,2],desc:'Quick dasher who trails static and lightning.'},
+ {name:'TARO',style:'veil',body:'#3d2658',trim:'#c58bff',hair:'#1a1626',skin:'#e7cbb0',pants:'#1f1630',fx:'#c56bff',stat:[3,4,3],desc:'Hooded shadow fighter who reappears behind foes.',price:150},
+ {name:'ZED',style:'golem',body:'#4b4a52',trim:'#ff9a3c',hair:'#6b6a74',skin:'#8c8a96',pants:'#34333a',fx:'#ffb347',stat:[5,1,5],desc:'Boss. A living rock giant with lava veins.',boss:1},
+ {name:'NORI',style:'frost',body:'#d9f4ff',trim:'#3fb6e6',hair:'#bfeaff',skin:'#f6e6dc',pants:'#a9dcf2',fx:'#9fe8ff',stat:[3,3,4],desc:'Ice mage who freezes foes in place.',price:200},
+ {name:'VEX',style:'jade',body:'#1f6b4c',trim:'#b9ff9e',hair:'#1d3d2d',skin:'#d9c39a',pants:'#143d2d',fx:'#7dffb0',stat:[3,3,5],desc:'Guardian with a leaf crest and a wind-cutting stance.',price:350},
+ {name:'OREN',style:'tusk',body:'#6a4a2b',trim:'#d8a85a',hair:'#2a1d12',skin:'#c99570',pants:'#3b2a18',fx:'#e0a040',stat:[5,2,4],desc:'Heavy brawler with a tusked helm and huge gauntlets.',price:500,gaunt:1},
+ {name:'SORA',style:'tide',body:'#1c4f9e',trim:'#6fd0ff',hair:'#163b6b',skin:'#f0c9a0',pants:'#123a73',fx:'#3f9bff',stat:[3,3,3],desc:'Water monk with a long braid who heals while attacking.',price:700,long:1},
+ {name:'BRAM',style:'emperor',body:'#1d1230',trim:'#b04bff',hair:'#f4f0ff',skin:'#c9c3e0',pants:'#120a1f',fx:'#a43cff',stat:[5,3,4],desc:'Final boss. A void ruler with a crown of spikes.',boss:1}];
 HEROES[0].price=HEROES[1].price=0;
-const SP=['INFERNO SPEAR','VOLT DASH','VEIL STEP','QUAKE SLAM','FROST SHARD','LEAF GALE','ROCK FANGS','TIDE BLOOM','PETAL FLURRY','VOID STEP'];
-const UL=['PHOENIX RAGE','THUNDER DRAGON','SHADOW ECLIPSE','TITAN JUDGEMENT','ETERNAL WINTER','HEAVEN CYCLONE','MOUNTAIN WRATH','OCEAN EMPRESS','SAKURA REQUIEM','END OF LIGHT'];
-const BOSS_SEQ=[3,9,3,9,3,9,3,9,3,9];     // boss at levels 3,6,9,...,30
-const ASSIST_SEQ=[2,5,7,4,8,6,2,5,7,8];   // boss assistant who joins each boss fight
-const ROSTER_SEQ=[4,5,6,7,8,2];           // regular CPU fighters
+const SP=['INFERNO SPEAR','VOLT DASH','VEIL STEP','QUAKE SLAM','FROST SHARD','LEAF GALE','ROCK FANGS','TIDE BLOOM','VOID STEP'];
+const UL=['PHOENIX RAGE','THUNDER DRAGON','SHADOW ECLIPSE','TITAN JUDGEMENT','ETERNAL WINTER','HEAVEN CYCLONE','MOUNTAIN WRATH','OCEAN EMPRESS','END OF LIGHT'];
+const BOSS_SEQ=[3,8,3,8,3,8,3,8,3,8];     // Zed and Bram alternate as bosses at levels 3,6,9,...,30
+const ASSIST_SEQ=[2,5,7,4,6,1,2,5,7,6];   // boss assistant who joins each boss fight
+const ROSTER_SEQ=[4,5,6,7,2,1];           // regular CPU fighters
 function enemyIds(l){
  const b=blockOf(l);
  if(isBossLv(l))return{main:BOSS_SEQ[b%BOSS_SEQ.length],assist:ASSIST_SEQ[b%ASSIST_SEQ.length]};
@@ -355,11 +354,6 @@ function buildRig(id){
   for(let i=0;i<5;i++)add(hd,sphGeo,c.hair,[-.2-i*.04,-.04-i*.09,0],[.05,.05,.05]);
   add(tor,cylGeo,c.trim,[0,.44,0],[.19,.05,.19]);
   add(tor,planeGeo,c.trim,[-.16,.25,-.02],[.2,.5,1],null,{d:1,op:.8});
- }
- if(S==='blossom'){
-  add(hd,sphGeo,c.hair,[-.02,.24,.15],[.09,.09,.09]);add(hd,sphGeo,c.hair,[-.02,.24,-.15],[.09,.09,.09]);
-  add(tor,coneGeo,c.trim,[0,-.08,0],[.3,.36,.3]);
-  add(tor,icoGeo,c.fx,[.2,.3,.12],[.04,.04,.04],null,{e:1});
  }
  if(S==='emperor'){
   add(hd,coneGeo,c.trim,[-.02,.3,0],[.07,.24,.07],null,{e:1});
@@ -592,20 +586,19 @@ function update(f,o){
   f.t++;const[dur,at,reach,dmg,kb]=MOVES[f.act];
   if(f.act==='ult'){
    f.inv=2;
-   if(f.t>=at&&f.t<65&&(f.t-at)%9===0){const x=o.x+Math.random()*50-25;pillars.push({x,life:20,id:f.id});shake=20;sfx(500,40,.3,'sawtooth',.12);burst(x,FLOOR-40,HEROES[f.id].fx,25);if(Math.abs(o.x-x)<70&&damage(o,f,dmg,kb)){if(f.id===8)f.hp=Math.min(f.max,f.hp+4);if(f.id===4&&!o.block){o.stun=o.frozen=30}}}
+   if(f.t>=at&&f.t<65&&(f.t-at)%9===0){const x=o.x+Math.random()*50-25;pillars.push({x,life:20,id:f.id});shake=20;sfx(500,40,.3,'sawtooth',.12);burst(x,FLOOR-40,HEROES[f.id].fx,25);if(Math.abs(o.x-x)<70&&damage(o,f,dmg,kb)){if(f.id===4&&!o.block){o.stun=o.frozen=30}}}
   }else if(f.act==='special'){
-   if(f.id===2||f.id===9){
+   if(f.id===2||f.id===8){
     if(f.t===at){burst(f.x,f.y-60,'#c56bff',25);f.x=Math.max(50,Math.min(W-50,o.x+(o.x>f.x?75:-75)));f.face=o.x>f.x?1:-1;burst(f.x,f.y-60,'#c56bff',25)}
     if(f.t===at+9&&Math.abs(o.x-f.x)<110&&o.y>FLOOR-90)damage(o,f,dmg,kb);
    }
    if(f.id===3&&f.t===at){shake=28;for(const v of[-8,8])balls.push({x:f.x,y:FLOOR-20,vx:v,owner:f,wave:true})}
    const shot=o2=>balls.push(Object.assign({x:f.x+f.face*50,y:f.y-70,vx:f.face*11,owner:f},o2));
-   if(f.id===9&&f.t===at+14)for(const v of[-9,9])shot({x:f.x,y:FLOOR-20,vx:v,wave:true});
+   if(f.id===8&&f.t===at+14)for(const v of[-9,9])shot({x:f.x,y:FLOOR-20,vx:v,wave:true});
    if(f.id===4&&f.t===at)shot({vx:f.face*13,d:12,kb:4,freeze:true});
    if(f.id===5&&(f.t-at)%7===0&&f.t>=at&&f.t<=at+14)shot({vx:f.face*14,vy:(f.t-at-7)/7,d:8,kb:6});
    if(f.id===6&&(f.t-at)%6===0&&f.t>=at&&f.t<=at+12){const x=f.x+f.face*(90+(f.t-at)*15);pillars.push({x,life:20,id:6});shake=15;if(Math.abs(o.x-x)<60&&o.y>FLOOR-60)damage(o,f,18,13)}
    if(f.id===7&&f.t===at){shot({vx:f.face*9,d:14,kb:24});f.hp=Math.min(f.max,f.hp+12)}
-   if(f.id===8&&(f.t-at)%7===0&&f.t>=at&&f.t<=at+14){burst(f.x+f.face*90,f.y-70,'#ff8fc7',22);const d=(o.x-f.x)*f.face;if(d>-20&&d<170&&Math.abs(o.y-f.y)<100&&damage(o,f,8,3))f.hp=Math.min(f.max,f.hp+4)}
    if(f.t<at)burst(f.x+f.face*35,f.y-70,HEROES[f.id].fx,2);
    if(f.id===0&&f.t===at){balls.push({x:f.x+f.face*50,y:f.y-70,vx:f.face*11,owner:f});shake=8}
    if(f.id===1&&f.t>=at&&f.t<at+14){
@@ -700,8 +693,6 @@ function pillarFx(q){
   for(const[o,s]of[[-.35,.6],[0,1],[.35,.7]]){const h=Math.max(.01,k*2.3*s);add(fxG,coneGeo,o?c:q.id===4?'#ffffff':'#8a6434',[X+o,h/2,0],[.22,h,.22],null,{op})}
  }else if(q.id===5){
   for(let i=0;i<9;i++)add(fxG,ringGeo,c,[X+Math.sin(t+i)*.12,i*.34+.2,0],[.18+i*.07,.18+i*.07,.18+i*.07],null,{e:1,op});
- }else if(q.id===8){
-  for(let i=0;i<24;i++){const a=i*.8+t*.3;add(fxG,sphGeo,i%3?c:'#ffffff',[X+Math.cos(a)*(.3+i*.03),Math.min(3.9,i*.13),0],[.08,.08,.08],null,{e:1})}
  }else if(q.id===3){
   const y=Math.min(FLOOR-30,t*45);add(fxG,sphGeo,'#ffcf3a',[X,(FLOOR-y)/100,0],[.38,.38,.38],null,{e:1});
  }else{
